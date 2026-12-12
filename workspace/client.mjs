@@ -66,13 +66,18 @@ async function begin(kind) {
   if (launching || !form.reportValidity()) {
     return;
   }
+  if (kind === 'warm' && !active) {
+    view.message('请先开始首轮试跑，待样式、稿件和图稿到齐后再点热复跑');
+    return;
+  }
   launching = true;
   view.message('');
   try {
+    // 热复跑按当前表单配方开新一轮：未改动的素材凭内容签名命中浏览器缓存，
+    // 配方改动涉及的素材签名变化，会由浏览器重新取得。
     const selected = formRecipe(form);
-    const bundle = kind === 'warm' && active ? { ...active.run.recipe } : selected;
     const current = deskRequest('/api/runs', {
-      ...bundle,
+      ...selected,
       mode: kind === 'compare' ? 'variant' : kind
     });
     const comparison = kind === 'compare'
@@ -84,7 +89,7 @@ async function begin(kind) {
     frames.replaceChildren();
     frames.classList.toggle('compare-frames', Boolean(baseline));
     reference = baseline ? new RunView(frames, baseline, '参照轮', update) : undefined;
-    active = new RunView(frames, candidate, reference ? '候选轮' : '当前轮', update);
+    active = new RunView(frames, candidate, reference ? '候选轮' : kind === 'warm' ? '热复轮' : '当前轮', update);
     update();
   } catch (error) {
     view.message(error.message);
@@ -93,7 +98,7 @@ async function begin(kind) {
   }
 }
 
-async function sign() {
+async function saveProof() {
   const run = active;
   if (!run?.sample || view.isSaving) {
     return;
@@ -107,6 +112,29 @@ async function sign() {
       trace: run.sample
     });
     view.message(`已存签：${proof.title}`);
+    await refreshArchive();
+  } catch (error) {
+    view.message(error.message);
+  } finally {
+    view.isSaving = false;
+    update();
+  }
+}
+
+async function saveObservation() {
+  const run = active;
+  if (!run?.sample || view.isSaving) {
+    return;
+  }
+  run.capture();
+  view.isSaving = true;
+  update();
+  try {
+    const observation = await deskRequest(
+      `/api/runs/${run.run.token}/observations`,
+      { trace: run.sample }
+    );
+    view.message(`已另存热轮观察：${observation.title}（非正式冷样）`);
     await refreshArchive();
   } catch (error) {
     view.message(error.message);
@@ -143,7 +171,8 @@ bind('retry', () => active?.command('retry'));
 bind('annex-action', () => active?.command('annex'));
 bind('revise', () => active?.command('revise'));
 bind('urgent', () => active?.command('urgent'));
-bind('sign', () => void sign());
+bind('sign', () => void saveProof());
+bind('save-warm', () => void saveObservation());
 bind('refresh-archive', () => void refreshArchive());
 
 for (const button of document.querySelectorAll('[data-view]')) {

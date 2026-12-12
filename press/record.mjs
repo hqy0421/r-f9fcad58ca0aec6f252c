@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { clonePlain, proofId } from './validation.mjs';
 import { editionCopy, editions, papers } from '../profiles/catalog.mjs';
 import { placementPlan, profile, recipeLabel } from '../profiles/plans.mjs';
@@ -74,23 +75,14 @@ function replayRecipe(recipe) {
   return profile(selection);
 }
 
-export function createProof({ run, trace, savedAt = new Date().toISOString() }) {
-  const validation = eligibility(run, trace);
-  if (!validation.allow) {
-    const error = new Error('当前收样未达签样条件');
-    error.status = 409;
-    throw error;
-  }
-  if (!trace.document || !trace.geometry) {
-    const error = new Error('收样缺少版面或稿件');
-    error.status = 400;
-    throw error;
-  }
+function buildRecord({ run, trace, kind, savedAt }) {
   const recipe = run.recipe;
+  const validation = eligibility(run, trace);
   const delivery = run.lanes.snapshot();
-  return clonePlain({
+  const base = {
     id: proofId(recipe.edition),
     savedAt,
+    kind,
     token: run.token,
     edition: recipe.edition,
     recipe,
@@ -106,12 +98,47 @@ export function createProof({ run, trace, savedAt = new Date().toISOString() }) 
     placements: archivePlacements(recipe),
     resources: archiveResources(trace, delivery),
     geometry: trace.geometry
-  });
+  };
+  if (kind === 'observation') {
+    base.id = `obs-${recipe.edition}-${randomBytes(4).toString('hex')}`;
+  }
+  return clonePlain(base);
+}
+
+export function createProof({ run, trace, savedAt = new Date().toISOString() }) {
+  if (run.mode === 'warm') {
+    const error = new Error('热轮仅供编辑看版与另存观察，正式冷样必须来自实际冷轮');
+    error.status = 409;
+    throw error;
+  }
+  const validation = eligibility(run, trace);
+  if (!validation.allow) {
+    const error = new Error('当前收样未达签样条件');
+    error.status = 409;
+    throw error;
+  }
+  if (!trace.document || !trace.geometry) {
+    const error = new Error('收样缺少版面或稿件');
+    error.status = 400;
+    throw error;
+  }
+  return buildRecord({ run, trace, kind: 'proof', savedAt });
+}
+
+// 热轮观察：可另存查阅，但不是正式冷样，也不会覆盖任何已签冷样。
+export function createObservation({ run, trace, savedAt = new Date().toISOString() }) {
+  if (!trace.document || !trace.geometry) {
+    const error = new Error('收样缺少版面或稿件');
+    error.status = 400;
+    throw error;
+  }
+  return buildRecord({ run, trace, kind: 'observation', savedAt });
 }
 
 export function compactProof(proof) {
   return {
     id: proof.id,
+    kind: proof.kind ?? 'proof',
     token: proof.token,
     savedAt: proof.savedAt,
     name: proof.composition.masthead,

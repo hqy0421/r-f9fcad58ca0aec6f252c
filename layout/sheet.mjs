@@ -1,4 +1,3 @@
-import { assetPath } from '../profiles/plans.mjs';
 import { readJsonData } from './markup.mjs';
 import { PreviewCollector } from '../tracing/collector.mjs';
 import { inspectLayout } from '../tracing/measure.mjs';
@@ -83,7 +82,7 @@ function watchImage(image, role) {
 }
 
 async function localData(role) {
-  const response = await fetch(assetPath(config.token, role));
+  const response = await fetch(config.assetUrls[role] ?? `/assets/${config.token}/${role}`);
   if (!response.ok) {
     throw new Error(`${config.materialLabels[role] ?? '稿件'}暂未交付`);
   }
@@ -125,7 +124,7 @@ function retryCover() {
   if (candidate) {
     candidate.remove();
   }
-  cover.src = assetPath(config.token, 'hero', 'retry');
+  cover.src = config.assetUrls.retryHero;
   note('图稿', '编辑发起补送');
 }
 

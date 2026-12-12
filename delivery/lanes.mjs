@@ -121,7 +121,7 @@ export class Lanes {
     const queueDuration = Math.max(0, record.dispatched - record.queued);
     response.writeHead(material.status, {
       'Content-Type': material.contentType,
-      'Cache-Control': material.cacheControl,
+      'Cache-Control': 'no-store',
       'Server-Timing': `queue;dur=${queueDuration.toFixed(1)}, wait;dur=${material.delay}`,
       'X-Press-Queue-Id': String(record.requestId)
     });

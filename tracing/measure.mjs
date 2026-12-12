@@ -77,13 +77,19 @@ export function inspectLayout(sheet) {
 
 export function resourceRow(entry) {
   const path = new URL(entry.name);
-  const [kind, runToken, role] = path.pathname.split('/').filter(Boolean);
-  if (path.origin !== location.origin || kind !== 'assets' || !role) {
+  const segments = path.pathname.split('/').filter(Boolean);
+  const [kind] = segments;
+  if (path.origin !== location.origin || (kind !== 'assets' && kind !== 'cached')) {
+    return null;
+  }
+  // /assets/{token}/{role} 与 /cached/{signature}/{role} 末段均为素材角色。
+  const role = segments[2];
+  if (!role) {
     return null;
   }
   return {
     role,
-    runToken,
+    runToken: kind === 'assets' ? segments[1] : `cached:${segments[1].slice(0, 8)}`,
     name: path.pathname + path.search,
     variant: path.searchParams.get('variant') ?? '',
     initiator: entry.initiatorType,

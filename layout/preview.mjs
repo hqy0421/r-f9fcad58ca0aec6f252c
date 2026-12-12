@@ -1,13 +1,14 @@
 import { editions, papers, roleLabel } from '../profiles/catalog.mjs';
-import { assetPath, declaredPriority, placementPlan } from '../profiles/plans.mjs';
+import { declaredPriority, placementPlan } from '../profiles/plans.mjs';
+import { resolveAssetUrl } from '../delivery/warm.mjs';
 import { documentShell, escapeHtml, jsonData } from './markup.mjs';
 
-function resourceHead(recipe, token) {
+function resourceHead(recipe, run) {
   const addFoundation = recipe.preset === 'queue'
-    ? `<script src="${assetPath(token, 'foundation')}" async></script>`
+    ? `<script src="${resolveAssetUrl(run, 'foundation')}" async></script>`
     : '';
   const earlyStyle = recipe.preset === 'tail'
-    ? `<link rel="preload" as="style" href="${assetPath(token, 'style')}" fetchpriority="high">`
+    ? `<link rel="preload" as="style" href="${resolveAssetUrl(run, 'style')}" fetchpriority="high">`
     : '';
   return `
   <script>
@@ -20,17 +21,17 @@ function resourceHead(recipe, token) {
   </script>
   ${addFoundation}
   ${earlyStyle}
-  <link rel="preload" as="image" href="${assetPath(token, 'hero', 'hero-wide')}">
-  <link id="edition-style" rel="stylesheet" href="${assetPath(token, 'style')}"
+  <link rel="preload" as="image" href="${resolveAssetUrl(run, 'hero', 'hero-wide')}">
+  <link id="edition-style" rel="stylesheet" href="${resolveAssetUrl(run, 'style')}"
     media="print" onload="this.media='all';document.documentElement.dataset.styleReady='yes'">
-  <script src="${assetPath(token, 'draft')}" async fetchpriority="${declaredPriority(recipe.intent, 'draft')}"></script>
+  <script src="${resolveAssetUrl(run, 'draft')}" async fetchpriority="${declaredPriority(recipe.intent, 'draft')}"></script>
   `;
 }
 
-function coverMarkup(recipe, token, edition) {
+function coverMarkup(recipe, run, edition) {
   const priority = declaredPriority(recipe.intent, 'hero');
-  const cover = assetPath(token, 'hero', 'hero-wide');
-  const narrow = assetPath(token, 'hero', 'hero-narrow');
+  const cover = resolveAssetUrl(run, 'hero', 'hero-wide');
+  const narrow = resolveAssetUrl(run, 'hero', 'hero-narrow');
   return `
     <figure class="cover" data-placement="front-cover">
       <picture>
@@ -43,7 +44,7 @@ function coverMarkup(recipe, token, edition) {
   `;
 }
 
-function sharedMarkup(recipe, token, edition) {
+function sharedMarkup(recipe, run, edition) {
   if (recipe.preset !== 'shared') {
     return '';
   }
@@ -51,7 +52,7 @@ function sharedMarkup(recipe, token, edition) {
   return `
     <figure class="inset" data-placement="route-inset">
       <div class="inset-crop">
-        <img id="inset-art" src="${assetPath(token, 'inset', image)}" width="${imageWidth}" height="${imageHeight}"
+        <img id="inset-art" src="${resolveAssetUrl(run, 'inset', image)}" width="${imageWidth}" height="${imageHeight}"
           alt="${escapeHtml(edition.insetLabel)}" decoding="async">
       </div>
       <figcaption>${escapeHtml(edition.insetLabel)}</figcaption>
@@ -59,7 +60,7 @@ function sharedMarkup(recipe, token, edition) {
   `;
 }
 
-function annexMarkup(recipe, token, edition) {
+function annexMarkup(recipe, run, edition) {
   if (recipe.preset !== 'annex') {
     return '';
   }
@@ -68,7 +69,7 @@ function annexMarkup(recipe, token, edition) {
       <summary id="annex-toggle">${escapeHtml(edition.annexTitle)}</summary>
       <div class="annex-content">
         <p id="annex-lead" aria-live="polite">正在交付附版稿件。</p>
-        <img id="annex-art" src="${assetPath(token, 'annex-image')}" width="480" height="120"
+        <img id="annex-art" src="${resolveAssetUrl(run, 'annex-image')}" width="480" height="120"
           alt="${escapeHtml(edition.annexTitle)}示意图">
       </div>
     </details>
@@ -95,7 +96,7 @@ export function renderPreview(run) {
     title: `${edition.name} — 排版预览`,
     styles: ['/app/layout/sheet.css'],
     bodyClass: 'preview',
-    head: resourceHead(recipe, token),
+    head: resourceHead(recipe, run),
     module: '/app/layout/sheet.mjs',
     body: `
 <main class="sheet" id="sheet" data-paper="${paper}" data-preset="${preset}">
@@ -104,12 +105,12 @@ export function renderPreview(run) {
     <span id="edition-revision">初稿</span>
   </div>
   ${copyMarkup(edition, recipe)}
-  ${coverMarkup(recipe, token, edition)}
+  ${coverMarkup(recipe, run, edition)}
   <section class="body-copy" id="body-copy" aria-label="正文续文"></section>
-  ${sharedMarkup(recipe, token, edition)}
-  ${annexMarkup(recipe, token, edition)}
+  ${sharedMarkup(recipe, run, edition)}
+  ${annexMarkup(recipe, run, edition)}
   <div class="rule-marker">
-    <img src="${assetPath(token, 'ornaments')}" width="460" height="18" alt="排版刻尺"
+    <img src="${resolveAssetUrl(run, 'ornaments')}" width="460" height="18" alt="排版刻尺"
       fetchpriority="${declaredPriority(recipe.intent, 'ornaments')}">
   </div>
   <p class="folio">印务室电子样张 · 本机校核</p>
@@ -117,7 +118,14 @@ export function renderPreview(run) {
 ${jsonData('preview-recipe', {
   token,
   parentToken,
+  mode: run.mode,
   recipe,
+  assetUrls: {
+    annex: resolveAssetUrl(run, 'annex'),
+    revise: resolveAssetUrl(run, 'revise'),
+    urgent: resolveAssetUrl(run, 'urgent'),
+    retryHero: resolveAssetUrl(run, 'hero', 'retry')
+  },
   placements: placementPlan(recipe),
   materialLabels: Object.fromEntries(['style', 'hero', 'draft', 'annex', 'ornaments'].map(role => [role, roleLabel(role)]))
 })}

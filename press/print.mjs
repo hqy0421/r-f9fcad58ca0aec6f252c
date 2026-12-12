@@ -54,10 +54,14 @@ function renderSummary(proof) {
 
 export function renderPrint(proof) {
   const { composition, edition, recipe } = proof;
+  const isObservation = (proof.kind ?? 'proof') === 'observation';
+  const banner = isObservation
+    ? '<p class="warm-banner">热轮观察记录 · 非正式冷样，不能替代已签冷样交付</p>'
+    : '';
   const body = composition.blocks.map(line => `<p>${escapeHtml(line)}</p>`).join('');
   const replay = new URLSearchParams({ replay: proof.id });
   return documentShell({
-    title: `${composition.masthead} — 签样交付页`,
+    title: `${composition.masthead} — ${isObservation ? '热轮观察' : '签样交付页'}`,
     styles: ['/app/press/print.css'],
     bodyClass: 'proof',
     module: '/app/press/print-page.mjs',
@@ -65,10 +69,11 @@ export function renderPrint(proof) {
 <nav class="proof-actions" aria-label="签样操作">
   <a href="/">返回印务室</a>
   <a id="replay-link" href="/?${escapeHtml(replay.toString())}">按配方试跑</a>
-  <a href="/api/proofs/${escapeHtml(proof.id)}" download="${escapeHtml(proof.id)}.json">保存签样凭据</a>
+  <a href="/api/proofs/${escapeHtml(proof.id)}" download="${escapeHtml(proof.id)}.json">保存${isObservation ? '观察' : '签样'}凭据</a>
   <button type="button" id="print">打印校样</button>
 </nav>
-<main class="proof-sheet" data-edition="${escapeHtml(edition)}" data-preset="${escapeHtml(recipe.preset)}">
+<main class="proof-sheet" data-edition="${escapeHtml(edition)}" data-preset="${escapeHtml(recipe.preset)}" data-kind="${escapeHtml(proof.kind ?? 'proof')}">
+  ${banner}
   <header>
     <p class="proof-masthead">${escapeHtml(composition.masthead)}</p>
     <h1>${escapeHtml(composition.title)}</h1>

@@ -44,6 +44,7 @@ function recipeForm() {
       <button type="button" id="compare">开两轮对照</button>
       <button type="button" id="warm">热复跑</button>
     </div>
+    <p class="warm-hint">热复跑在同一浏览器复用未改动的旧素材；配方改动涉及的素材会重新取得。热轮仅供看版与另存观察，正式冷样仍须冷轮存签。</p>
   </form>
 </section>`;
 }
@@ -86,8 +87,10 @@ function evidencePanel() {
   <div id="evidence" class="table-scroll">
     <p class="placeholder">尚无时序记录</p>
   </div>
+  <p id="warm-ledger-note" class="warm-hint" hidden>命中浏览器缓存的热素材不再经过本机交付线路，因此不会出现在「交付台账」中；实际复用情况以「Chromium 时序」的传输列为准。</p>
   <div class="actions signing">
-    <button id="sign" type="button" class="primary" disabled>存签当前轮</button>
+    <button id="sign" type="button" class="primary" disabled>存签当前轮（正式冷样）</button>
+    <button id="save-warm" type="button" hidden>另存热轮观察</button>
     <span id="sign-note" role="status"></span>
   </div>
 </section>`;
@@ -100,8 +103,13 @@ function archivePanel() {
     <h2 id="archive-title">存签记录</h2>
     <button id="refresh-archive" type="button">刷新</button>
   </div>
+  <h3 class="archive-subtitle">正式冷样</h3>
   <div id="archive" aria-live="polite">
     <p class="placeholder">尚无存签</p>
+  </div>
+  <h3 class="archive-subtitle">热轮观察（非正式冷样）</h3>
+  <div id="warm-archive" aria-live="polite">
+    <p class="placeholder">尚无热轮观察</p>
   </div>
 </section>`;
 }

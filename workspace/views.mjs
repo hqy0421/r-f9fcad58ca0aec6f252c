@@ -61,8 +61,11 @@ export class DeskView {
     this.evidence = document.querySelector('#evidence');
     this.comparison = document.querySelector('#comparison');
     this.sign = document.querySelector('#sign');
+    this.saveWarm = document.querySelector('#save-warm');
+    this.warmLedgerNote = document.querySelector('#warm-ledger-note');
     this.signNote = document.querySelector('#sign-note');
     this.archive = document.querySelector('#archive');
+    this.warmArchive = document.querySelector('#warm-archive');
     this.selected = 'resource';
     this.shouldPaint = 0;
     this.active = null;
@@ -98,8 +101,9 @@ export class DeskView {
     const sample = current?.sample;
     const delivery = current?.delivery;
     mark(this.metrics, sample, delivery);
+    const isWarm = current?.run.mode === 'warm';
     const info = [
-      current ? `轮次 ${current.run.token}` : '等待样本',
+      current ? `${isWarm ? '热复轮' : '轮次'} ${current.run.token}` : '等待样本',
       sample ? `观测 ${ms(sample.at)}` : '',
       current?.snapshot ? '收样已冻结' : '采样中',
       current?.feedback
@@ -113,16 +117,27 @@ export class DeskView {
       layout: () => layoutTable(sample)
     };
     this.evidence.replaceChildren(table(expected[this.selected]()));
+    this.warmLedgerNote.hidden = !isWarm;
     for (const button of document.querySelectorAll('[data-requires-run]')) {
       button.disabled = !current;
     }
+    this.sign.hidden = isWarm;
+    this.saveWarm.hidden = !isWarm;
+    this.saveWarm.disabled = this.isSaving || !sample || sample.readableAt === null;
     this.sign.disabled = this.isSaving || !sample || sample.readableAt === null
       || sample.readableAt > current.run.recipe.windowMs;
   }
 
   showArchive(entries) {
+    const cold = entries.filter(entry => (entry.kind ?? 'proof') !== 'observation');
+    const warm = entries.filter(entry => entry.kind === 'observation');
+    this.renderArchive(this.archive, cold, '尚无存签');
+    this.renderArchive(this.warmArchive, warm, '尚无热轮观察');
+  }
+
+  renderArchive(container, entries, emptyText) {
     if (!entries.length) {
-      this.archive.replaceChildren(node('p', '尚无存签', 'placeholder'));
+      container.replaceChildren(node('p', emptyText, 'placeholder'));
       return;
     }
     const list = node('ul', undefined, 'record-list');
@@ -134,6 +149,6 @@ export class DeskView {
       li.append(link, meta, summary);
       list.append(li);
     }
-    this.archive.replaceChildren(list);
+    container.replaceChildren(list);
   }
 }

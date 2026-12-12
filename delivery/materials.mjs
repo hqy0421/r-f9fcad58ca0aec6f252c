@@ -183,7 +183,6 @@ export function materialFor(recipe, role, variant) {
     ...config,
     status,
     contentType,
-    parts: parts.map(part => Buffer.from(part, 'utf8')),
-    cacheControl: config.cachable && status === 200 ? 'private, max-age=120' : 'no-store'
+    parts: parts.map(part => Buffer.from(part, 'utf8'))
   };
 }

@@ -11,6 +11,8 @@ export async function openDesk(channel, url) {
 export async function selectRecipe(channel, { preset, intent, paper, windowMs } = {}) {
   await channel.evaluate(`(() => {
     const form = document.querySelector('#recipe-form');
+    // 先切样本：applyPreset 会把刊物等字段重置为该样本默认值，
+    // 因此刊物/纸幅/意图必须在 preset 的 change 事件之后再设置。
     if (${Boolean(preset)}) {
       form.elements.preset.value = ${JSON.stringify(preset ?? '')};
       form.elements.preset.dispatchEvent(new Event('change', { bubbles: true }));
@@ -21,7 +23,20 @@ export async function selectRecipe(channel, { preset, intent, paper, windowMs } 
     }
     if (${Boolean(paper)}) form.elements.paper.value = ${JSON.stringify(paper ?? '')};
     if (${Boolean(windowMs)}) form.elements.windowMs.value = ${JSON.stringify(windowMs ?? '')};
-    return true;
+    return {
+      preset: form.elements.preset.value,
+      edition: form.elements.edition.value,
+      paper: form.elements.paper.value
+    };
+  })()`);
+}
+
+export async function selectEdition(channel, edition) {
+  await channel.evaluate(`(() => {
+    const form = document.querySelector('#recipe-form');
+    form.elements.edition.value = ${JSON.stringify(edition)};
+    form.elements.edition.dispatchEvent(new Event('change', { bubbles: true }));
+    return form.elements.edition.value;
   })()`);
 }
 

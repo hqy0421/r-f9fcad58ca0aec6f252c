@@ -192,14 +192,8 @@ export function assetRecipe(recipe, role) {
     kind: assetKinds[role],
     delay,
     tail,
-    stream,
-    cachable: recipe.preset === 'warm' && ['style', 'draft', 'hero', 'ornaments'].includes(role)
+    stream
   };
-}
-
-export function assetPath(token, role, variant = '') {
-  const suffix = variant ? `?variant=${encodeURIComponent(variant)}` : '';
-  return `/assets/${token}/${role}${suffix}`;
 }
 
 export function recipeLabel(recipe) {
